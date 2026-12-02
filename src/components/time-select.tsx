@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { useAtomValue, useAtom, useSetAtom } from "jotai";
 import {
   catalogQueriesAtom,
@@ -23,17 +24,55 @@ let selectedTimeout: ReturnType<typeof setTimeout> | null = null;
 import { SelectionModeDropdown } from "./selection-mode-dropdown";
 import { Slider } from "./ui/slider";
 
+/** The choice nearest to `value`, by position: choices are sorted, so a value
+ * below the range maps to the first and one above it to the last. */
+function nearestChoice<T>(value: T, choices: T[]) {
+  const after = choices.findIndex((choice) => choice >= value);
+  return after === -1 ? choices[choices.length - 1] : choices[after];
+}
+
 export default function TimeSelect({
   showSelectionMode = true,
+  range,
 }: {
   showSelectionMode?: boolean;
+  /** Inclusive [first, last] time values to offer (years, or ISO dates for
+   * daily data); the catalog's other values are hidden. A selection outside
+   * it moves to the nearest end. */
+  range?: [number, number] | [string, string];
 }) {
   const setSelectedFilterChoices = useSetAtom(setSelectedFilterChoicesAtom);
   const catalogQueries = useAtomValue(catalogQueriesAtom);
   const derivedAnalysis = useAtomValue(derivedAnalysisAtom);
   const timeDimension = catalogQueries.getTimeDimension();
   const [selected, setSelected] = useAtom(requestedTimeValuesAtom);
-  const choices = catalogQueries.getTimeChoices();
+  const allChoices = catalogQueries.getTimeChoices();
+  const choices = range
+    ? allChoices.filter(
+        (choice: number | string) => choice >= range[0] && choice <= range[1],
+      )
+    : allChoices;
+
+  const outOfRange =
+    range != null &&
+    choices.length > 0 &&
+    selected.some((value) => !choices.includes(value));
+  useEffect(() => {
+    if (!outOfRange) return;
+    const clamped = [
+      ...new Set(selected.map((value) => nearestChoice(value, choices))),
+    ];
+    setSelected(clamped);
+    setSelectedFilterChoices(timeDimension.name, clamped, true);
+    // Guarded by outOfRange, so it runs once per stray selection.
+  }, [
+    outOfRange,
+    choices,
+    selected,
+    setSelected,
+    setSelectedFilterChoices,
+    timeDimension,
+  ]);
 
   if (!choices.length || !selected.length) return;
 
