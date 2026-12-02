@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.0](https://github.com/pscedu/cpra-mp-ui/compare/v0.8.4...v0.9.0) (2026-12-02)
+
+
+### Features
+
+* **time-select:** add an option to limit the selectable range ([1920507](https://github.com/pscedu/cpra-mp-ui/commit/19205072067a0079c5913ceae4083bc50bbfbe95))
+
 ## [0.8.4](https://github.com/pscedu/cpra-mp-ui/compare/v0.8.3...v0.8.4) (2026-11-19)
 
 
