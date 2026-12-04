@@ -15,6 +15,7 @@ import {
 import "maplibre-gl/dist/maplibre-gl.css";
 
 import BaseMap from "@/components/base-map";
+import { useTheme } from "@/components/theme-provider";
 import { Geography } from "@/helpers/types";
 
 // Map using MapLibre GL.
@@ -35,6 +36,7 @@ export default function Map({
   const [mapPosition, setMapPosition] = useAtom(mapPositionAtom);
   const setMapLoading = useSetAtom(mapTilesLoadingAtom);
   const mapOptions = useAtomValue(mapOptionsAtom);
+  const { theme } = useTheme();
 
   const styleUrl = mapCatalogQuery.getMapStyleUrl({
     analysis,
@@ -83,6 +85,7 @@ export default function Map({
       setMapPosition={setMapPosition}
       setSelectedGeographies={setSelectedGeographies}
       styleUrl={styleUrl}
+      theme={theme}
       zoom={z}
     />
   );

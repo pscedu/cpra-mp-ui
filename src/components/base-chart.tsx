@@ -13,12 +13,23 @@ import { useVegaEmbed } from "react-vega";
 import { dark, excel } from "vega-themes";
 import { getJson, isAbortError } from "@/helpers/utils";
 
+// A spec without its chart title, top-level or on a layer (where Altair puts a layered
+// chart's), for a container that titles the chart itself.
+type ChartSpec = { layer?: ChartSpec[]; title?: unknown };
+const withoutTitle = (spec: ChartSpec): ChartSpec => {
+  const rest = { ...spec };
+  delete rest.title;
+  if (rest.layer) rest.layer = rest.layer.map(withoutTitle);
+  return rest;
+};
+
 export default memo(
   function BaseChart({
     actions = false,
     children,
     className = "",
     endDate,
+    hideTitle = false,
     id = "default",
     setEndDate,
     setStartDate,
@@ -32,6 +43,7 @@ export default memo(
     children?: ReactNode;
     className?: string;
     endDate?: string | null;
+    hideTitle?: boolean;
     id?: string;
     setEndDate?: (date: string | null) => void | null;
     setStartDate?: (date: string | null) => void | null;
@@ -87,7 +99,8 @@ export default memo(
               const json = await getJson(specUrl, {
                 signal: controller.signal,
               });
-              if (!controller.signal.aborted) setSpecJson(json);
+              if (!controller.signal.aborted)
+                setSpecJson(hideTitle ? withoutTitle(json) : json);
             } catch (error) {
               if (!isAbortError(error)) throw error;
             }
@@ -101,7 +114,7 @@ export default memo(
           }
         }
       } else {
-        setSpecJson(spec);
+        setSpecJson(hideTitle ? withoutTitle(spec) : spec);
       }
       return () => controller.abort();
       // eslint-disable-next-line react-hooks/exhaustive-deps

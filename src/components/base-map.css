@@ -1,0 +1,47 @@
+/* Dark overrides for the controls MapLibre draws over a `BaseMap` given
+   `theme="dark"`: the legend and the attribution. The React overlays (hover popup,
+   clear button) use the same colors via `OVERLAY_CLASSES`. */
+.cpra-map-dark .maplibregl-ctrl-group {
+  background: #171717;
+}
+.cpra-map-dark .maplibregl-ctrl-group:not(:empty) {
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.15);
+}
+
+.cpra-map-dark .cpra-map-legend {
+  color: #f5f5f5;
+}
+.cpra-map-dark .cpra-map-legend .discrete-symbol,
+.cpra-map-dark .cpra-map-legend .layout-symbol {
+  border-color: #525252;
+}
+.cpra-map-dark .cpra-map-legend .continuous-ticks .tick::before {
+  background-color: #f5f5f5;
+}
+.cpra-map-dark .cpra-map-legend .layout-caption {
+  color: #a3a3a3;
+}
+.cpra-map-dark .cpra-map-legend .layout-arrow {
+  background-color: #a3a3a3;
+}
+.cpra-map-dark .cpra-map-legend .layout-arrow.left::before {
+  border-right-color: #a3a3a3;
+}
+.cpra-map-dark .cpra-map-legend .layout-arrow.right::before {
+  border-left-color: #a3a3a3;
+}
+
+.cpra-map-dark .maplibregl-ctrl.maplibregl-ctrl-attrib {
+  background-color: rgba(23, 23, 23, 0.6);
+  color: #f5f5f5;
+}
+.cpra-map-dark .maplibregl-ctrl-attrib.maplibregl-compact {
+  background-color: #171717;
+}
+.cpra-map-dark .maplibregl-ctrl-attrib a {
+  color: rgba(255, 255, 255, 0.75);
+}
+/* The info icon is a black SVG background image. */
+.cpra-map-dark .maplibregl-ctrl-attrib-button {
+  filter: invert(1);
+}

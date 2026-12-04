@@ -20,9 +20,11 @@ import { Coordinate, Geography } from "@/helpers/types";
 import { resolveGeographyIds } from "@/helpers/geography";
 import { GeographySelection, isCoordinate } from "@/helpers/selection";
 import { Grid } from "@/helpers/structure";
+import { cn } from "@/lib/utils";
 import { CPRAMapLegendControl } from "@/plugins/map-legend";
 
 import "@/plugins/map-legend.css";
+import "@/components/base-map.css";
 
 import BaseChart from "@/components/base-chart";
 import BaseMapContextMenu, {
@@ -49,6 +51,14 @@ const HOVER_CHART_WIDTH = 360;
 const HOVER_CHART_HEIGHT = 240;
 // Gap between the pointer and the popup.
 const HOVER_OFFSET = 16;
+
+// The colors of the React overlays (hover popup, clear button), matching MapLibre's
+// controls as `base-map.css` themes them. Fixed rather than taken from the app's
+// theme variables, which an embedding page need not define.
+const OVERLAY_CLASSES = {
+  dark: "bg-neutral-900 text-neutral-100 shadow-[0_0_0_2px_rgba(255,255,255,0.15)]",
+  light: "bg-white text-black shadow-[0_0_0_2px_rgba(0,0,0,0.1)]",
+};
 
 // The grid cell a hover chart is shown for, and where the popup sits. `key` tells one
 // cell from the next: a vector cell's ID, or a raster coordinate, which changes with
@@ -113,6 +123,7 @@ export default function BaseMap({
   setSelectedGeographies = () => {},
   styleUrl,
   getHoverChartUrl = null,
+  theme = "light",
   zoom = 8,
 }: {
   center?: LngLatLike;
@@ -130,6 +141,10 @@ export default function BaseMap({
   // The spec URL of the chart to show in a popup while hovering over a grid cell, or
   // null for no hover chart. A function returning null skips that cell.
   getHoverChartUrl?: ((geography: Geography) => string | null) | null;
+  // The colors of what floats over the map -- the legend, attribution, hover popup
+  // and clear button -- and of the hover chart. The basemap itself is unaffected.
+  // Given rather than read from a `.dark` ancestor, which not every embedding has.
+  theme?: "dark" | "light";
   zoom?: number;
 }) {
   const container = useRef(null);
@@ -588,13 +603,19 @@ export default function BaseMap({
       target={contextMenuTarget}
       triggerRef={contextMenuTriggerRef}
     >
-      <div className={className} ref={container} />
+      <div
+        className={cn(className, theme === "dark" && "cpra-map-dark")}
+        ref={container}
+      />
       {hoverTarget && hoverChartUrl && (
         // Doesn't take the pointer, which would otherwise leave the map for the
-        // popup and close it. Styled like the legend, as the button below is, so
-        // its colors are fixed rather than themed and the chart is drawn light.
+        // popup and close it. Styled like the legend, as the button below is. The
+        // cell label heads it in place of the chart's own title, which is dropped.
         <div
-          className="pointer-events-none absolute z-20 rounded-md bg-white p-1 text-black shadow-[0_0_0_2px_rgba(0,0,0,0.1)]"
+          className={cn(
+            "pointer-events-none absolute z-20 rounded-md p-1",
+            OVERLAY_CLASSES[theme],
+          )}
           style={{
             left: hoverTarget.left,
             top: hoverTarget.top,
@@ -609,7 +630,12 @@ export default function BaseMap({
             {hoverTarget.label}
           </div>
           <div style={{ height: HOVER_CHART_HEIGHT }}>
-            <BaseChart padding={4} spec={hoverChartUrl} theme="light" />
+            <BaseChart
+              hideTitle
+              padding={4}
+              spec={hoverChartUrl}
+              theme={theme}
+            />
           </div>
         </div>
       )}
@@ -618,14 +644,24 @@ export default function BaseMap({
           to undo them. Styled like MapLibre's own controls (the legend). */}
       {selection.length > 0 && (
         <Button
-          className="absolute top-2.5 right-2.5 z-10 bg-white text-black shadow-[0_0_0_2px_rgba(0,0,0,0.1)] hover:bg-neutral-100"
+          className={cn(
+            "absolute top-2.5 right-2.5 z-10",
+            OVERLAY_CLASSES[theme],
+            theme === "dark" ? "hover:bg-neutral-800" : "hover:bg-neutral-100",
+          )}
           onClick={() => setSelection(new GeographySelection())}
           size="sm"
         >
           <X /> Clear {selection.length}{" "}
           {selection.length === 1 ? "selection" : "selections"}
-          {/* Colors are fixed, like the button's, rather than themed. */}
-          <kbd className="rounded border border-neutral-300 bg-neutral-100 px-1 font-sans text-[10px] leading-4 text-neutral-500">
+          <kbd
+            className={cn(
+              "rounded border px-1 font-sans text-[10px] leading-4",
+              theme === "dark"
+                ? "border-neutral-600 bg-neutral-800 text-neutral-400"
+                : "border-neutral-300 bg-neutral-100 text-neutral-500",
+            )}
+          >
             Esc
           </kbd>
         </Button>
