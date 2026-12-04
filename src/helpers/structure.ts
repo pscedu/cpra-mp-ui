@@ -254,6 +254,10 @@ export class Visualization {
   // because `sediment-dynamics` -> `sediment_dynamics` is a coincidence and the next
   // such chart need not repeat it.
   analysis: string | null;
+  // Whether this chart plots a dimension other than time on its x axis (`dimension-line`),
+  // named by an `x_dimension` parameter the reader picks. The chart draws every value of
+  // that dimension, so its filter is left off the request (`getSpecUrl`).
+  dimension_axis: boolean;
 
   constructor({
     name,
@@ -263,6 +267,7 @@ export class Visualization {
     variables,
     time_axis,
     analysis,
+    dimension_axis = false,
   }: {
     name: string;
     label: string;
@@ -271,6 +276,7 @@ export class Visualization {
     variables: string[] | null;
     time_axis: boolean;
     analysis: string | null;
+    dimension_axis?: boolean;
   }) {
     this.name = name;
     this.label = label;
@@ -279,6 +285,7 @@ export class Visualization {
     this.variables = variables;
     this.time_axis = time_axis;
     this.analysis = analysis;
+    this.dimension_axis = dimension_axis;
   }
 
   getSpecUrl(
@@ -294,13 +301,21 @@ export class Visualization {
       options.derivedAnalysis,
       options.analysis,
     );
+    // A chart with no time axis draws one point in time, so it is sent the selected
+    // one, as the map is. A dimension-axis chart draws every value of its x dimension,
+    // so that dimension's own filter is not sent.
+    const xDimension = this.dimension_axis
+      ? specParams.find(([key]) => key === "x_dimension")?.[1]
+      : undefined;
     const params = [
       ...catalogQuery.getDatasetParams(),
-      ...catalogQuery.getQueryParams({
-        ...options,
-        includeTimeDimension: !options.geographies,
-        maxGridCells: this.max_grid_cells,
-      }),
+      ...catalogQuery
+        .getQueryParams({
+          ...options,
+          includeTimeDimension: !options.geographies || !this.time_axis,
+          maxGridCells: this.max_grid_cells,
+        })
+        .filter(([key]) => key !== xDimension),
       ...(chainName ? ([["analysis", chainName]] as [string, any][]) : []),
       ...specParams,
     ];
@@ -646,7 +661,8 @@ export class Structure {
         !(visualization.time_axis && collapsesTime) &&
         !chartCarriesAnalysis(visualization) &&
         (visualization.variables === null ||
-          (variable !== undefined && visualization.variables.includes(variable))),
+          (variable !== undefined &&
+            visualization.variables.includes(variable))),
     );
   }
 

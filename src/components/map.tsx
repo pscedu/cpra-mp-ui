@@ -2,6 +2,8 @@ import { useAtom, useAtomValue, useSetAtom } from "jotai";
 import {
   catalogQueriesAtom,
   derivedAnalysisAtom,
+  hoverAtom,
+  hoverDimensionAtom,
   mapPositionAtom,
   mapTilesLoadingAtom,
   modeAtom,
@@ -13,6 +15,7 @@ import {
 import "maplibre-gl/dist/maplibre-gl.css";
 
 import BaseMap from "@/components/base-map";
+import { Geography } from "@/helpers/types";
 
 // Map using MapLibre GL.
 export default function Map({
@@ -43,6 +46,28 @@ export default function Map({
     extraParams: [["vector_join", "client"], ...styleParams],
   });
   const gridLabel = mapCatalogQuery.dataset.grid.label.toLowerCase();
+
+  // The hover chart is one of the charts the panel could show for this selection,
+  // drawn for the one grid cell under the pointer. One that isn't offered (a stale
+  // permalink, or a variable it can't draw) is not shown rather than requested.
+  const hover = useAtomValue(hoverAtom);
+  const hoverDimension = useAtomValue(hoverDimensionAtom);
+  const hoverChartOffered = mapCatalogQuery.structure
+    .offeredVisualizations(
+      derivedAnalysis,
+      mapCatalogQuery.dataset.variable.name,
+    )
+    .some((visualization) => visualization.name === hover);
+  const getHoverChartUrl = hoverChartOffered
+    ? (geography: Geography) =>
+        mapCatalogQuery.getVisualizationUrl({
+          analysis,
+          derivedAnalysis,
+          selectedGeographies: [geography],
+          visualizationType: hover,
+          xDimension: hoverDimension,
+        })
+    : null;
   const [z, y, x] = mapPosition;
 
   return (
@@ -50,6 +75,7 @@ export default function Map({
       center={[x, y]}
       className={className}
       grid={mapCatalogQuery.dataset.grid}
+      getHoverChartUrl={getHoverChartUrl}
       gridLabel={gridLabel}
       maxSelectedGeographies={maxSelectedGeographies}
       selectedGeographies={selectedGeographies}

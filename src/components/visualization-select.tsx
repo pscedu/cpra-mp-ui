@@ -1,11 +1,13 @@
 import { useAtom, useAtomValue } from "jotai";
 import {
   catalogQueriesAtom,
+  chartDimensionAtom,
   derivedAnalysisAtom,
   structureAtom,
   visualizationTypeAtom,
 } from "@/helpers/state";
 
+import ChartDimensionSelect from "@/components/chart-dimension-select";
 import SidebarSelect from "@/components/sidebar-select";
 import { ChartLine } from "lucide-react";
 
@@ -16,6 +18,7 @@ export default function VisualizationSelect() {
   const [visualizationType, setVisualizationType] = useAtom(
     visualizationTypeAtom,
   );
+  const [chartDimension, setChartDimension] = useAtom(chartDimensionAtom);
 
   if (!structure || !mapCatalogQuery) return;
 
@@ -26,17 +29,30 @@ export default function VisualizationSelect() {
   // spec route rejects the pair outright -- so the chart is not offered rather than
   // offered and then failed, and for such an analysis this list comes back empty.
   const options = structure
-    .offeredVisualizations(derivedAnalysis, mapCatalogQuery?.dataset.variable.name)
+    .offeredVisualizations(
+      derivedAnalysis,
+      mapCatalogQuery?.dataset.variable.name,
+    )
     .map((viz) => ({ label: viz.label, value: viz.name }));
 
   return (
-    <SidebarSelect
-      id="visualization-type"
-      label="Chart"
-      options={options}
-      value={visualizationType}
-      onChange={setVisualizationType}
-      icon={ChartLine}
-    />
+    <>
+      <SidebarSelect
+        id="visualization-type"
+        label="Chart"
+        options={options}
+        value={visualizationType}
+        onChange={setVisualizationType}
+        icon={ChartLine}
+        valuePrefix="Chart"
+      />
+      <ChartDimensionSelect
+        id="chart-dimension"
+        label="Chart X Axis"
+        onChange={setChartDimension}
+        value={chartDimension}
+        visualizationType={visualizationType}
+      />
+    </>
   );
 }

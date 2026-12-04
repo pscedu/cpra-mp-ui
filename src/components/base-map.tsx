@@ -24,6 +24,7 @@ import { CPRAMapLegendControl } from "@/plugins/map-legend";
 
 import "@/plugins/map-legend.css";
 
+import BaseChart from "@/components/base-chart";
 import BaseMapContextMenu, {
   ContextMenuTarget,
 } from "@/components/base-map-context-menu";
@@ -40,6 +41,25 @@ type LoadedStyle = {
 };
 
 const EMPTY_STYLE: StyleSpecification = { version: 8, sources: {}, layers: [] };
+
+// The hover chart: shown once the pointer has rested on a grid cell this long, so
+// sweeping across the map doesn't request a chart for every cell it passes over.
+const HOVER_DELAY_MS = 300;
+const HOVER_CHART_WIDTH = 360;
+const HOVER_CHART_HEIGHT = 240;
+// Gap between the pointer and the popup.
+const HOVER_OFFSET = 16;
+
+// The grid cell a hover chart is shown for, and where the popup sits. `key` tells one
+// cell from the next: a vector cell's ID, or a raster coordinate, which changes with
+// every pixel the pointer moves.
+type HoverTarget = {
+  geography: Geography;
+  key: string;
+  label: string;
+  left: number;
+  top: number;
+};
 
 // `grid_cell,value` rows, skipping cells with no value.
 const parseFeatureValues = (csv: string): [number, number][] => {
@@ -92,6 +112,7 @@ export default function BaseMap({
   setMapPosition = () => {},
   setSelectedGeographies = () => {},
   styleUrl,
+  getHoverChartUrl = null,
   zoom = 8,
 }: {
   center?: LngLatLike;
@@ -106,6 +127,9 @@ export default function BaseMap({
   setMapPosition?: (position: [number, number, number]) => void;
   setSelectedGeographies?: (geographies: Geography[]) => void;
   styleUrl: string;
+  // The spec URL of the chart to show in a popup while hovering over a grid cell, or
+  // null for no hover chart. A function returning null skips that cell.
+  getHoverChartUrl?: ((geography: Geography) => string | null) | null;
   zoom?: number;
 }) {
   const container = useRef(null);
@@ -123,6 +147,16 @@ export default function BaseMap({
 
   const [contextMenuTarget, setContextMenuTarget] =
     useState<ContextMenuTarget | null>(null);
+
+  const [hoverTarget, setHoverTarget] = useState<HoverTarget | null>(null);
+  const hoverTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const hoverKey = useRef<string | null>(null);
+  // Read by the map's own event handlers, registered once, like `gridRef` below.
+  const hoverChartRef = useRef(getHoverChartUrl);
+  useEffect(() => {
+    hoverChartRef.current = getHoverChartUrl;
+    if (!getHoverChartUrl) clearHover();
+  }, [getHoverChartUrl]);
 
   const selection = new GeographySelection(selectedGeographies);
   const setSelection = (newSelection: GeographySelection) =>
@@ -150,7 +184,11 @@ export default function BaseMap({
   // meaningful on vector grids, which are the only ones with these layers, and
   // only for testing where an interaction landed — a pointer is always over
   // tiles that have been drawn, which a selected geography need not be.
-  const getCellId = (point: PointLike) => {
+  //
+  // Cells can overlap (CLARA's do), and the topmost may have no value while one
+  // beneath it is the colour actually showing. `preferValue` picks the first
+  // with a value instead, which is the cell a hover chart should describe.
+  const getCellId = (point: PointLike, preferValue = false) => {
     // Cells are looked up while the style is in flux, so only the layers the
     // style currently has are queried.
     const layers = ["fill", "line", "selected", "label"]
@@ -159,7 +197,13 @@ export default function BaseMap({
     if (!layers.length) return;
     const features =
       map.current?.queryRenderedFeatures(point, { layers }) || [];
-    return features.length ? (features[0].id as number) : undefined;
+    const feature =
+      (preferValue &&
+        features.find(
+          (f) => f.state?.value !== undefined && f.state.value !== null,
+        )) ||
+      features[0];
+    return feature ? (feature.id as number) : undefined;
   };
 
   // Get the coordinate for a map event, if it lands somewhere selectable. Both
@@ -191,6 +235,59 @@ export default function BaseMap({
     );
   };
 
+  const clearHover = () => {
+    if (hoverTimeout.current) clearTimeout(hoverTimeout.current);
+    hoverTimeout.current = null;
+    hoverKey.current = null;
+    setHoverTarget(null);
+  };
+
+  // Show the hover chart for the grid cell under the pointer once it has rested
+  // there. A vector cell is asked for by ID rather than by coordinate, which spares
+  // the API resolving the point and keeps the popup up while the pointer moves
+  // within one cell.
+  const updateHover = (e: MapMouseEvent) => {
+    if (!hoverChartRef.current) return;
+    const coordinate = getCoordinate(e);
+    const cellId =
+      coordinate && map.current?.getSource("data")?.type !== "raster"
+        ? getCellId(e.point, true)
+        : undefined;
+    const geography: Geography | undefined = cellId ?? coordinate;
+    const key = geography === undefined ? null : geography.toString();
+    if (key === hoverKey.current) return;
+
+    clearHover();
+    if (geography === undefined || key === null) return;
+    hoverKey.current = key;
+
+    const container = map.current?.getContainer();
+    const width = Math.min(
+      HOVER_CHART_WIDTH,
+      (container?.clientWidth ?? HOVER_CHART_WIDTH) - 2 * HOVER_OFFSET,
+    );
+    const { x, y } = e.point;
+    // Beside the pointer, flipped to its other side where it would run off the map.
+    const left =
+      x + HOVER_OFFSET + width > (container?.clientWidth ?? Infinity)
+        ? Math.max(x - HOVER_OFFSET - width, 0)
+        : x + HOVER_OFFSET;
+    const popupHeight = HOVER_CHART_HEIGHT + 24;
+    const top =
+      y + HOVER_OFFSET + popupHeight > (container?.clientHeight ?? Infinity)
+        ? Math.max(y - HOVER_OFFSET - popupHeight, 0)
+        : y + HOVER_OFFSET;
+    const label =
+      cellId !== undefined
+        ? `${gridRef.current?.label ?? "Grid cell"} ${cellId}`
+        : `(${(coordinate as number[]).join(", ")})`;
+
+    hoverTimeout.current = setTimeout(() => {
+      hoverTimeout.current = null;
+      setHoverTarget({ geography, key, label, left, top });
+    }, HOVER_DELAY_MS);
+  };
+
   const initMap = () => {
     if (!container.current) return;
     // The style is fetched by the `styleUrl` effect, alongside the values it joins.
@@ -212,7 +309,12 @@ export default function BaseMap({
     });
     glMap.on("mousemove", (e) => {
       glMap.getCanvas().style.cursor = getCoordinate(e) ? "pointer" : "";
+      updateHover(e);
     });
+    // The popup is placed against the map as it was drawn, so it goes as soon as
+    // the map moves, and with the pointer when it leaves.
+    glMap.on("mouseout", clearHover);
+    glMap.on("movestart", clearHover);
     glMap.on("data", () => setMapLoading(true));
     // A style still being fetched is still loading, even while the map has nothing
     // left to draw from the one before it.
@@ -442,9 +544,15 @@ export default function BaseMap({
   // Clean up the map before the component unloads.
   useEffect(() => {
     return () => {
+      if (hoverTimeout.current) clearTimeout(hoverTimeout.current);
       if (map.current) map.current.remove();
     };
   }, []);
+
+  const hoverChartUrl =
+    hoverTarget && getHoverChartUrl
+      ? getHoverChartUrl(hoverTarget.geography)
+      : null;
 
   // Add listeners for selection key combinations.
   useEffect(() => {
@@ -481,6 +589,30 @@ export default function BaseMap({
       triggerRef={contextMenuTriggerRef}
     >
       <div className={className} ref={container} />
+      {hoverTarget && hoverChartUrl && (
+        // Doesn't take the pointer, which would otherwise leave the map for the
+        // popup and close it. Styled like the legend, as the button below is, so
+        // its colors are fixed rather than themed and the chart is drawn light.
+        <div
+          className="pointer-events-none absolute z-20 rounded-md bg-white p-1 text-black shadow-[0_0_0_2px_rgba(0,0,0,0.1)]"
+          style={{
+            left: hoverTarget.left,
+            top: hoverTarget.top,
+            width: Math.min(
+              HOVER_CHART_WIDTH,
+              (map.current?.getContainer().clientWidth ?? HOVER_CHART_WIDTH) -
+                2 * HOVER_OFFSET,
+            ),
+          }}
+        >
+          <div className="px-1 text-center text-xs font-bold">
+            {hoverTarget.label}
+          </div>
+          <div style={{ height: HOVER_CHART_HEIGHT }}>
+            <BaseChart padding={4} spec={hoverChartUrl} theme="light" />
+          </div>
+        </div>
+      )}
       {/* Floats over the map rather than living in its context menu alone, since
           clicks only ever add to a selection and nothing else on screen says how
           to undo them. Styled like MapLibre's own controls (the legend). */}

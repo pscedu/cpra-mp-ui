@@ -90,6 +90,7 @@ export default function MapSelect() {
       }}
       value={selectedOption.value}
       icon={Map}
+      valuePrefix="Map"
     />
   );
 }
