@@ -24,20 +24,20 @@ export default function MapOptionsMenu() {
           <EllipsisVertical />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent className="w-56">
+      <DropdownMenuContent className="w-max">
         <DropdownMenuLabel>Map Options</DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuCheckboxItem
           checked={mapOptions.showGridLabels}
           onCheckedChange={(checked) => setOption("showGridLabels", checked)}
         >
-          Show Grid Labels
+          Show Grid Labels (Zoom Dependent)
         </DropdownMenuCheckboxItem>
         <DropdownMenuCheckboxItem
           checked={mapOptions.showGridLines}
           onCheckedChange={(checked) => setOption("showGridLines", checked)}
         >
-          Show Grid Lines
+          Show Grid Lines (Zoom Dependent)
         </DropdownMenuCheckboxItem>
         <DropdownMenuCheckboxItem
           checked={mapOptions.showProjects}
