@@ -22,6 +22,7 @@ import {
   X,
 } from "lucide-react";
 import BaseMapColorChooserMenuItems from "@/components/base-map-color-chooser-menu-items";
+import { cn } from "@/lib/utils";
 
 // The geography the context menu was opened on, and its position in the
 // selection, or -1 when it is not selected yet.
@@ -57,8 +58,9 @@ export default function BaseMapContextMenu({
         if (!open) setTarget(null);
       }}
     >
+      {/* Positioned so that overlays among `children` can float over the map. */}
       <ContextMenuTrigger ref={triggerRef} asChild>
-        <div className={className}>{children}</div>
+        <div className={cn("relative", className)}>{children}</div>
       </ContextMenuTrigger>
       <ContextMenuContent>
         {target && (

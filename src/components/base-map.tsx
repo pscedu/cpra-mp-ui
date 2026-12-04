@@ -27,6 +27,8 @@ import "@/plugins/map-legend.css";
 import BaseMapContextMenu, {
   ContextMenuTarget,
 } from "@/components/base-map-context-menu";
+import { Button } from "@/components/ui/button";
+import { X } from "lucide-react";
 
 // What a style asks the client to join onto its own source: the API's `Map` style names
 // it in `metadata` when a vector grid is drawn with `vector_join=client`.
@@ -479,6 +481,23 @@ export default function BaseMap({
       triggerRef={contextMenuTriggerRef}
     >
       <div className={className} ref={container} />
+      {/* Floats over the map rather than living in its context menu alone, since
+          clicks only ever add to a selection and nothing else on screen says how
+          to undo them. Styled like MapLibre's own controls (the legend). */}
+      {selection.length > 0 && (
+        <Button
+          className="absolute top-2.5 right-2.5 z-10 bg-white text-black shadow-[0_0_0_2px_rgba(0,0,0,0.1)] hover:bg-neutral-100"
+          onClick={() => setSelection(new GeographySelection())}
+          size="sm"
+        >
+          <X /> Clear {selection.length}{" "}
+          {selection.length === 1 ? "selection" : "selections"}
+          {/* Colors are fixed, like the button's, rather than themed. */}
+          <kbd className="rounded border border-neutral-300 bg-neutral-100 px-1 font-sans text-[10px] leading-4 text-neutral-500">
+            Esc
+          </kbd>
+        </Button>
+      )}
     </BaseMapContextMenu>
   );
 }
