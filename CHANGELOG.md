@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.10.0](https://github.com/pscedu/cpra-mp-ui/compare/v0.9.0...v0.10.0) (2026-12-04)
+
+
+### Features
+
+* **map:** add button to clear selections ([bc1ea7a](https://github.com/pscedu/cpra-mp-ui/commit/bc1ea7a17b6e23925416fd0e18bb4a95bb900d1a))
+
+
+### Bug Fixes
+
+* **map:** clarify map option labels ([bc84b80](https://github.com/pscedu/cpra-mp-ui/commit/bc84b80c447a803c04cb195ce11d6c4327b85bcd))
+
 ## [0.9.0](https://github.com/pscedu/cpra-mp-ui/compare/v0.8.4...v0.9.0) (2026-12-02)
 
 
