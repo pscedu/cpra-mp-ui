@@ -62,7 +62,22 @@ export default memo(
       typeof spec === "string" ? null : spec,
     );
 
-    const darkTheme = { ...dark, background: "transparent" };
+    // vega-themes' dark theme has none of excel's mark and legend settings, so a legend
+    // shared by a line and a filled point layer (a strokeDash comparison) draws the
+    // point's filled black dots instead of the line's dashes. Borrow excel's, with a
+    // symbol stroke that shows on a dark background (Vega's default is dark gray).
+    const darkTheme = {
+      ...dark,
+      background: "transparent",
+      line: { strokeWidth: 2 },
+      legend: {
+        labelBaseline: "middle" as const,
+        labelFontSize: 11,
+        symbolSize: 50,
+        symbolStrokeColor: "#fff",
+        symbolType: "square",
+      },
+    };
     const lightTheme = { ...excel, background: "transparent" };
 
     // The data a spec's view loads (its `/v1/data.csv` sources) is fetched under a signal
