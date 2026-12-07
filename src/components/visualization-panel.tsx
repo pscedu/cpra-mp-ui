@@ -1,7 +1,6 @@
 import { useAtomValue } from "jotai";
 import { selectedGeographiesAtom } from "@/helpers/state";
 
-import { LoaderCircle } from "lucide-react";
 import { ResizableHandle, ResizablePanel } from "@/components/ui/resizable";
 import Chart from "@/components/chart";
 
@@ -12,9 +11,7 @@ export default function VisualizationPanel() {
     <>
       <ResizableHandle className="h-16" />
       <ResizablePanel>
-        <Chart>
-          <LoaderCircle className="animate-spin absolute" />
-        </Chart>
+        <Chart />
       </ResizablePanel>
     </>
   ) : null;

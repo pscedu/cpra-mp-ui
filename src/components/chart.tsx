@@ -51,6 +51,7 @@ export default function Chart({
       setEndDate={setEndDate}
       setStartDate={setStartDate}
       spec={visualizationSpecUrl}
+      spinnerClassName="top-3 left-3"
       startDate={startDate}
       padding={padding}
       theme={theme.theme}

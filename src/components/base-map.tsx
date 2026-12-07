@@ -1,4 +1,4 @@
-import { Ref, useEffect, useRef, useState } from "react";
+import { Ref, useCallback, useEffect, useRef, useState } from "react";
 import {
   LngLatBounds,
   Map as GLMap,
@@ -44,8 +44,10 @@ type LoadedStyle = {
 
 const EMPTY_STYLE: StyleSpecification = { version: 8, sources: {}, layers: [] };
 
-// The hover chart: shown once the pointer has rested on a grid cell this long, so
-// sweeping across the map doesn't request a chart for every cell it passes over.
+// The hover chart: opened once the pointer has rested on a grid cell this long, so
+// sweeping across the map doesn't request a chart for every cell it passes over, and
+// closed once it has been off the cells as long, so crossing a gap between two doesn't
+// close it. While it is open, `BaseChart` spaces out the requests itself.
 const HOVER_DELAY_MS = 300;
 const HOVER_CHART_WIDTH = 360;
 const HOVER_CHART_HEIGHT = 240;
@@ -164,8 +166,23 @@ export default function BaseMap({
     useState<ContextMenuTarget | null>(null);
 
   const [hoverTarget, setHoverTarget] = useState<HoverTarget | null>(null);
+  // Read by the map's own event handlers, registered once, like `gridRef` below.
+  const hoverTargetRef = useRef(hoverTarget);
+  useEffect(() => {
+    hoverTargetRef.current = hoverTarget;
+  }, [hoverTarget]);
   const hoverTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
   const hoverKey = useRef<string | null>(null);
+  // The popup keeps the last cell's chart on show while the next one loads, so it is
+  // headed by the label of the cell its chart is for rather than the one under the
+  // pointer: `hoverLabels` maps each chart URL requested to its cell's label.
+  const [shownHoverLabel, setShownHoverLabel] = useState<string | null>(null);
+  const hoverLabels = useRef(new Map<string, string>());
+  const showHoverLabel = useCallback(
+    (url: unknown) =>
+      setShownHoverLabel(hoverLabels.current.get(url as string) ?? null),
+    [],
+  );
   // Read by the map's own event handlers, registered once, like `gridRef` below.
   const hoverChartRef = useRef(getHoverChartUrl);
   useEffect(() => {
@@ -254,13 +271,14 @@ export default function BaseMap({
     if (hoverTimeout.current) clearTimeout(hoverTimeout.current);
     hoverTimeout.current = null;
     hoverKey.current = null;
+    hoverLabels.current.clear();
     setHoverTarget(null);
+    setShownHoverLabel(null);
   };
 
-  // Show the hover chart for the grid cell under the pointer once it has rested
-  // there. A vector cell is asked for by ID rather than by coordinate, which spares
-  // the API resolving the point and keeps the popup up while the pointer moves
-  // within one cell.
+  // Show the hover chart for the grid cell under the pointer. A vector cell is asked
+  // for by ID rather than by coordinate, which spares the API resolving the point and
+  // leaves the chart alone while the pointer moves within one cell.
   const updateHover = (e: MapMouseEvent) => {
     if (!hoverChartRef.current) return;
     const coordinate = getCoordinate(e);
@@ -272,9 +290,13 @@ export default function BaseMap({
     const key = geography === undefined ? null : geography.toString();
     if (key === hoverKey.current) return;
 
-    clearHover();
-    if (geography === undefined || key === null) return;
     hoverKey.current = key;
+    if (hoverTimeout.current) clearTimeout(hoverTimeout.current);
+    hoverTimeout.current = null;
+    if (geography === undefined || key === null) {
+      hoverTimeout.current = setTimeout(clearHover, HOVER_DELAY_MS);
+      return;
+    }
 
     const container = map.current?.getContainer();
     const width = Math.min(
@@ -297,10 +319,14 @@ export default function BaseMap({
         ? `${gridRef.current?.label ?? "Grid cell"} ${cellId}`
         : `(${(coordinate as number[]).join(", ")})`;
 
-    hoverTimeout.current = setTimeout(() => {
-      hoverTimeout.current = null;
-      setHoverTarget({ geography, key, label, left, top });
-    }, HOVER_DELAY_MS);
+    const target = { geography, key, label, left, top };
+    // An open popup follows the pointer to the new cell at once.
+    if (hoverTargetRef.current) setHoverTarget(target);
+    else
+      hoverTimeout.current = setTimeout(() => {
+        hoverTimeout.current = null;
+        setHoverTarget(target);
+      }, HOVER_DELAY_MS);
   };
 
   const initMap = () => {
@@ -568,6 +594,8 @@ export default function BaseMap({
     hoverTarget && getHoverChartUrl
       ? getHoverChartUrl(hoverTarget.geography)
       : null;
+  if (hoverTarget && hoverChartUrl)
+    hoverLabels.current.set(hoverChartUrl, hoverTarget.label);
 
   // Add listeners for selection key combinations.
   useEffect(() => {
@@ -627,13 +655,16 @@ export default function BaseMap({
           }}
         >
           <div className="px-1 text-center text-xs font-bold">
-            {hoverTarget.label}
+            {shownHoverLabel ?? hoverTarget.label}
           </div>
           <div style={{ height: HOVER_CHART_HEIGHT }}>
             <BaseChart
               hideTitle
+              onShow={showHoverLabel}
               padding={4}
               spec={hoverChartUrl}
+              // Up level with the label, which is as tall as the spinner, and inset as it is.
+              spinnerClassName="-top-4 left-1 size-4"
               theme={theme}
             />
           </div>
