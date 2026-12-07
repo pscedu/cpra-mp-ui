@@ -49,13 +49,14 @@ export default function Map({
   });
   const gridLabel = mapCatalogQuery.dataset.grid.label.toLowerCase();
 
-  // The hover chart is one of the charts the panel could show for this selection,
-  // drawn for the one grid cell under the pointer. One that isn't offered (a stale
-  // permalink, or a variable it can't draw) is not shown rather than requested.
+  // The hover chart is one of the charts the panel could show for this selection that
+  // reads at the popup's size, drawn for the one grid cell under the pointer. One that
+  // isn't offered (a stale permalink, or a variable it can't draw) is not shown rather
+  // than requested.
   const hover = useAtomValue(hoverAtom);
   const hoverDimension = useAtomValue(hoverDimensionAtom);
   const hoverChartOffered = mapCatalogQuery.structure
-    .offeredVisualizations(
+    .offeredHoverVisualizations(
       derivedAnalysis,
       mapCatalogQuery.dataset.variable.name,
     )

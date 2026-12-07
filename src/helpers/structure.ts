@@ -258,6 +258,9 @@ export class Visualization {
   // named by an `x_dimension` parameter the reader picks. The chart draws every value of
   // that dimension, so its filter is left off the request (`getSpecUrl`).
   dimension_axis: boolean;
+  // Whether this chart reads when rendered compact, as in the map's hover popup. False
+  // for `sediment-dynamics`, whose two value axes and two legends leave no plot there.
+  supports_compact: boolean;
 
   constructor({
     name,
@@ -268,6 +271,7 @@ export class Visualization {
     time_axis,
     analysis,
     dimension_axis = false,
+    supports_compact = true,
   }: {
     name: string;
     label: string;
@@ -277,6 +281,7 @@ export class Visualization {
     time_axis: boolean;
     analysis: string | null;
     dimension_axis?: boolean;
+    supports_compact?: boolean;
   }) {
     this.name = name;
     this.label = label;
@@ -286,6 +291,7 @@ export class Visualization {
     this.time_axis = time_axis;
     this.analysis = analysis;
     this.dimension_axis = dimension_axis;
+    this.supports_compact = supports_compact;
   }
 
   getSpecUrl(
@@ -663,6 +669,18 @@ export class Structure {
         (visualization.variables === null ||
           (variable !== undefined &&
             visualization.variables.includes(variable))),
+    );
+  }
+
+  // The charts a reader may pick to show on hover: those `offeredVisualizations`
+  // offers that read compact, at the popup's size. Shared by `HoverSelect`, which lists them,
+  // and `Map`, which draws one.
+  offeredHoverVisualizations(
+    analysisName: string | null | undefined,
+    variable: string | undefined,
+  ): Visualization[] {
+    return this.offeredVisualizations(analysisName, variable).filter(
+      (visualization) => visualization.supports_compact,
     );
   }
 

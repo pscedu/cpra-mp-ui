@@ -11,9 +11,9 @@ import ChartDimensionSelect from "@/components/chart-dimension-select";
 import SidebarSelect from "@/components/sidebar-select";
 import { MousePointer2 } from "lucide-react";
 
-// What is shown while hovering over a map grid cell -- for now any chart the panel
-// could show for this selection, or nothing -- and its x axis when it has a dimension
-// one.
+// What is shown while hovering over a map grid cell -- any chart the panel could show
+// for this selection that reads at the popup's size, or nothing -- and its x axis when
+// it has a dimension one.
 export default function HoverSelect() {
   const structure = useAtomValue(structureAtom);
   const mapCatalogQuery = useAtomValue(catalogQueriesAtom).getMapCatalogQuery();
@@ -26,9 +26,9 @@ export default function HoverSelect() {
   const options = [
     { label: "None", value: "none" },
     ...structure
-      .offeredVisualizations(
+      .offeredHoverVisualizations(
         derivedAnalysis,
-        mapCatalogQuery?.dataset.variable.name,
+        mapCatalogQuery.dataset.variable.name,
       )
       .map((viz) => ({ label: viz.label, value: viz.name })),
   ];
