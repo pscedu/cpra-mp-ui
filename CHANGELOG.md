@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.11.0](https://github.com/pscedu/cpra-mp-ui/compare/v0.10.0...v0.11.0) (2026-12-07)
+
+
+### Features
+
+* **chart:** keep previous chart visible while new data load ([5267bd9](https://github.com/pscedu/cpra-mp-ui/commit/5267bd9eb4d190ec26a62d9b09d49a78d6d6637d))
+* **map:** only show compact visualizations in hover options ([243a032](https://github.com/pscedu/cpra-mp-ui/commit/243a0325b75e98796e34a1532a0dc2a81d3bc1d0))
+
 ## [0.10.0](https://github.com/pscedu/cpra-mp-ui/compare/v0.9.0...v0.10.0) (2026-12-04)
 
 
