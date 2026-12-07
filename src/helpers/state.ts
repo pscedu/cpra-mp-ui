@@ -276,6 +276,20 @@ export const visualizationTypeAtom = hashAtom("time-series-line", {
   key: "visualization",
 });
 
+// The x axis of a dimension-axis chart (`dimension-line`) in the chart panel, or null
+// for the first dimension the selection can chart (`CatalogQuery.getChartableDimensions`).
+export const chartDimensionAtom = hashAtom<string | null>(null, {
+  key: "chart_dimension",
+});
+
+// What a popup shows while hovering over a map grid cell, or "none" -- for now always
+// a visualization's name -- and the x axis to give it when that is a dimension-axis
+// chart.
+export const hoverAtom = hashAtom("none", { key: "hover" });
+export const hoverDimensionAtom = hashAtom<string | null>(null, {
+  key: "hover_dimension",
+});
+
 export const avatarCacheKeyAtom = atom(new Date().getTime());
 export const mapTilesLoadingAtom = atom(false);
 export const issueFilterTagsAtom = atom([] as any[]);

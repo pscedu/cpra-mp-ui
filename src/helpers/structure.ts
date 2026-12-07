@@ -254,6 +254,13 @@ export class Visualization {
   // because `sediment-dynamics` -> `sediment_dynamics` is a coincidence and the next
   // such chart need not repeat it.
   analysis: string | null;
+  // Whether this chart plots a dimension other than time on its x axis (`dimension-line`),
+  // named by an `x_dimension` parameter the reader picks. The chart draws every value of
+  // that dimension, so its filter is left off the request (`getSpecUrl`).
+  dimension_axis: boolean;
+  // Whether this chart reads when rendered compact, as in the map's hover popup. False
+  // for `sediment-dynamics`, whose two value axes and two legends leave no plot there.
+  supports_compact: boolean;
 
   constructor({
     name,
@@ -263,6 +270,8 @@ export class Visualization {
     variables,
     time_axis,
     analysis,
+    dimension_axis = false,
+    supports_compact = true,
   }: {
     name: string;
     label: string;
@@ -271,6 +280,8 @@ export class Visualization {
     variables: string[] | null;
     time_axis: boolean;
     analysis: string | null;
+    dimension_axis?: boolean;
+    supports_compact?: boolean;
   }) {
     this.name = name;
     this.label = label;
@@ -279,6 +290,8 @@ export class Visualization {
     this.variables = variables;
     this.time_axis = time_axis;
     this.analysis = analysis;
+    this.dimension_axis = dimension_axis;
+    this.supports_compact = supports_compact;
   }
 
   getSpecUrl(
@@ -294,13 +307,21 @@ export class Visualization {
       options.derivedAnalysis,
       options.analysis,
     );
+    // A chart with no time axis draws one point in time, so it is sent the selected
+    // one, as the map is. A dimension-axis chart draws every value of its x dimension,
+    // so that dimension's own filter is not sent.
+    const xDimension = this.dimension_axis
+      ? specParams.find(([key]) => key === "x_dimension")?.[1]
+      : undefined;
     const params = [
       ...catalogQuery.getDatasetParams(),
-      ...catalogQuery.getQueryParams({
-        ...options,
-        includeTimeDimension: !options.geographies,
-        maxGridCells: this.max_grid_cells,
-      }),
+      ...catalogQuery
+        .getQueryParams({
+          ...options,
+          includeTimeDimension: !options.geographies || !this.time_axis,
+          maxGridCells: this.max_grid_cells,
+        })
+        .filter(([key]) => key !== xDimension),
       ...(chainName ? ([["analysis", chainName]] as [string, any][]) : []),
       ...specParams,
     ];
@@ -646,7 +667,20 @@ export class Structure {
         !(visualization.time_axis && collapsesTime) &&
         !chartCarriesAnalysis(visualization) &&
         (visualization.variables === null ||
-          (variable !== undefined && visualization.variables.includes(variable))),
+          (variable !== undefined &&
+            visualization.variables.includes(variable))),
+    );
+  }
+
+  // The charts a reader may pick to show on hover: those `offeredVisualizations`
+  // offers that read compact, at the popup's size. Shared by `HoverSelect`, which lists them,
+  // and `Map`, which draws one.
+  offeredHoverVisualizations(
+    analysisName: string | null | undefined,
+    variable: string | undefined,
+  ): Visualization[] {
+    return this.offeredVisualizations(analysisName, variable).filter(
+      (visualization) => visualization.supports_compact,
     );
   }
 

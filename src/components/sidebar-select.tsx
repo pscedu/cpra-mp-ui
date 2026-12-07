@@ -18,6 +18,9 @@ export default function SidebarSelect({
   showSelectionMode = true,
   supportsSubtract = false,
   value: explicitValue,
+  // Shown before the selected value's label (e.g. "Map: Default") but not in the
+  // menu, whose options are already grouped under `label`.
+  valuePrefix = null,
   ...rest
 }) {
   const flatOptions = optionGroups
@@ -60,6 +63,11 @@ export default function SidebarSelect({
         }}
         options={optionGroups ?? [{ label, options }]}
         placeholder={`Select ${label.toLowerCase()}...`}
+        formatOptionLabel={(option, { context }) =>
+          valuePrefix && context === "value"
+            ? `${valuePrefix}: ${option.label}`
+            : option.label
+        }
         value={
           isMulti
             ? flatOptions.filter((option) => values.includes(option.value))

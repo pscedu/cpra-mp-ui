@@ -8,6 +8,7 @@ import {
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
 import VisualizationSelect from "./visualization-select";
+import HoverSelect from "./hover-select";
 import MapSelect from "./map-select";
 
 export default function VisualizationSidebar() {
@@ -26,6 +27,9 @@ export default function VisualizationSidebar() {
           </SidebarMenuItem>
           <SidebarMenuItem className="px-1">
             <VisualizationSelect />
+          </SidebarMenuItem>
+          <SidebarMenuItem className="px-1">
+            <HoverSelect />
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarGroup>

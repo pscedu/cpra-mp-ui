@@ -316,11 +316,46 @@ export class CatalogQuery {
     return (this?.response.results?.model_group_id || [-1])[0];
   }
 
+  // The dimensions a dimension-axis chart (`dimension-line`) can plot this selection
+  // against: the dataset's filter dimensions that have more than one value to draw,
+  // less any the derived analysis fixes and the comparison mode's own dimension, which
+  // the mode collapses (`DimensionLine.validate` rejects both). The variable's own
+  // dimensions (`aep`, ...) are listed first, ahead of the ones every dataset shares
+  // (`model_group_id`, ...), so the default is the one particular to the data.
+  getChartableDimensions({
+    analysis,
+    derivedAnalysis,
+  }: {
+    analysis?: Analysis | null;
+    derivedAnalysis?: string | null;
+  }): Dimension<unknown>[] {
+    const subsumed = this.structure.subsumedFor(derivedAnalysis ?? null);
+    const modeDimension = this.getApplicableAnalysis(analysis)?.dimension;
+    const own = this.dataset.variable.required_dimensions || [];
+    return this.structure
+      .getRequiredDimensions([this.dataset])
+      .filter(
+        (dimension) =>
+          dimension.filterType === "select" &&
+          !subsumed.includes(dimension.name) &&
+          dimension.name !== modeDimension &&
+          (this.response?.choices?.[dimension.name]?.length ?? 0) > 1,
+      )
+      .sort((a, b) => Number(!own.includes(a)) - Number(!own.includes(b)));
+  }
+
   getVisualizationUrl({
     visualizationType,
     selectedGeographies,
     analysis,
     derivedAnalysis,
+    xDimension = null,
+  }: {
+    visualizationType: string | null;
+    selectedGeographies: Geography[] | null;
+    analysis?: Analysis | null;
+    derivedAnalysis?: string | null;
+    xDimension?: string | null;
   }) {
     // A chart for an analysis that collapses the time column is not a request worth
     // making: the result has no year in it to plot against, and the spec route answers
@@ -331,17 +366,40 @@ export class CatalogQuery {
     const visualization = visualizationType
       ? this.structure.visualizationsMap[visualizationType]
       : null;
-    if (visualization?.time_axis && this.structure.collapsesTime(derivedAnalysis))
+    if (
+      visualization?.time_axis &&
+      this.structure.collapsesTime(derivedAnalysis)
+    )
       return null;
 
+    // A dimension-axis chart needs a dimension to plot against, and one the selection
+    // can still chart: the reader's pick where it is one, else the first that is.
+    let specParams: [string, string][] = [];
+    if (visualization?.dimension_axis) {
+      const chartable = this.getChartableDimensions({
+        analysis,
+        derivedAnalysis,
+      }).map((dimension) => dimension.name);
+      const dimension =
+        xDimension && chartable.includes(xDimension)
+          ? xDimension
+          : chartable[0];
+      if (!dimension) return null;
+      specParams = [["x_dimension", dimension]];
+    }
+
     return visualization && selectedGeographies && selectedGeographies.length
-      ? visualization.getSpecUrl(this, {
-          analysis: analysis.dimension?.startsWith("calendar_")
-            ? null
-            : analysis,
-          derivedAnalysis,
-          geographies: selectedGeographies,
-        })
+      ? visualization.getSpecUrl(
+          this,
+          {
+            analysis: analysis?.dimension?.startsWith("calendar_")
+              ? null
+              : analysis,
+            derivedAnalysis,
+            geographies: selectedGeographies,
+          },
+          specParams,
+        )
       : null;
   }
 

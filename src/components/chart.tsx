@@ -2,6 +2,7 @@ import { useAtom, useAtomValue } from "jotai";
 import { ReactNode } from "react";
 import {
   catalogQueriesAtom,
+  chartDimensionAtom,
   derivedAnalysisAtom,
   endDateAtom,
   startDateAtom,
@@ -27,6 +28,7 @@ export default function Chart({
   const derivedAnalysis = useAtomValue(derivedAnalysisAtom);
   const selectedGeographies = useAtomValue(selectedGeographiesAtom);
   const visualizationType = useAtomValue(visualizationTypeAtom);
+  const chartDimension = useAtomValue(chartDimensionAtom);
 
   const [startDate, setStartDate] = useAtom(startDateAtom);
   const [endDate, setEndDate] = useAtom(endDateAtom);
@@ -38,6 +40,7 @@ export default function Chart({
     derivedAnalysis,
     selectedGeographies,
     visualizationType,
+    xDimension: chartDimension,
   });
 
   return visualizationSpecUrl ? (
@@ -48,6 +51,7 @@ export default function Chart({
       setEndDate={setEndDate}
       setStartDate={setStartDate}
       spec={visualizationSpecUrl}
+      spinnerClassName="top-3 left-3"
       startDate={startDate}
       padding={padding}
       theme={theme.theme}
