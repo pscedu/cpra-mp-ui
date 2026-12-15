@@ -1,5 +1,6 @@
 import { dataBaseUrl } from "./config";
-import { QueryOptions } from "./query";
+import { limitGeographies, QueryOptions } from "./query";
+import { isPin } from "./selection";
 import { Dataset, Dimension, Structure } from "./structure";
 import { Analysis, Geography } from "./types";
 import {
@@ -242,7 +243,9 @@ export class CatalogQuery {
     if (geographies)
       params.push([
         "grid_cell",
-        maxGridCells ? geographies.slice(0, maxGridCells) : geographies,
+        limitGeographies(geographies, maxGridCells)
+          .map((geo) => (isPin(geo) ? geo.coordinate.join(",") : geo))
+          .join(","),
       ]);
 
     return params;

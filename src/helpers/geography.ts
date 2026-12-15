@@ -1,4 +1,4 @@
-import { isCoordinate } from "./selection";
+import { isPin } from "./selection";
 import { Grid } from "./structure";
 import { Coordinate, Geography } from "./types";
 
@@ -57,7 +57,7 @@ const resolveCoordinates = async (
 /**
  * Resolve selected geographies to the IDs of the grid cells they name.
  * @param {Grid} grid - The vector grid the geographies are selected on.
- * @param {Geography[]} geographies - The selection, as coordinates or cell IDs.
+ * @param {Geography[]} geographies - The selection, as pins or cell IDs.
  * @returns {Promise<(number | undefined)[]>} - One ID per selected geography, in
  * the same order, and undefined where a coordinate falls outside the grid.
  */
@@ -68,11 +68,11 @@ export const resolveGeographyIds = (grid: Grid, geographies: Geography[]) => {
   const pendingKeys = new Set<string>();
   geographies.forEach((geography) => {
     // A legacy cell ID already names the geography it selects.
-    if (!isCoordinate(geography)) return;
-    const key = cacheKey(grid, geography);
+    if (!isPin(geography)) return;
+    const key = cacheKey(grid, geography.coordinate);
     if (geographyIds.has(key) || pendingKeys.has(key)) return;
     pendingKeys.add(key);
-    pending.push(geography);
+    pending.push(geography.coordinate);
   });
 
   if (pending.length) {
@@ -96,8 +96,8 @@ export const resolveGeographyIds = (grid: Grid, geographies: Geography[]) => {
 
   return Promise.all(
     geographies.map((geography) =>
-      isCoordinate(geography)
-        ? geographyIds.get(cacheKey(grid, geography))
+      isPin(geography)
+        ? geographyIds.get(cacheKey(grid, geography.coordinate))
         : geography,
     ),
   );

@@ -1,5 +1,5 @@
 import { Ref } from "react";
-import { Coordinate } from "@/helpers/types";
+import { Pin } from "@/helpers/types";
 import { GeographySelection } from "@/helpers/selection";
 
 import {
@@ -27,7 +27,7 @@ import { cn } from "@/lib/utils";
 // The geography the context menu was opened on, and its position in the
 // selection, or -1 when it is not selected yet.
 export type ContextMenuTarget = {
-  coordinate: Coordinate;
+  pin: Pin;
   index: number;
 };
 
@@ -36,6 +36,7 @@ export default function BaseMapContextMenu({
   className = "",
   gridLabel,
   maxSelectedGeographies,
+  onEditLabel,
   selection,
   setSelection,
   setTarget,
@@ -46,6 +47,7 @@ export default function BaseMapContextMenu({
   className?: string;
   gridLabel: string;
   maxSelectedGeographies: number;
+  onEditLabel: (pin: Pin) => void;
   selection: GeographySelection;
   setSelection: (selection: GeographySelection) => void;
   setTarget: (target: ContextMenuTarget | null) => void;
@@ -62,7 +64,11 @@ export default function BaseMapContextMenu({
       <ContextMenuTrigger ref={triggerRef} asChild>
         <div className={cn("relative", className)}>{children}</div>
       </ContextMenuTrigger>
-      <ContextMenuContent>
+      <ContextMenuContent
+        // Focus would otherwise go back to the map as the menu closes, taking it
+        // from the label dialog the menu may have just opened.
+        onCloseAutoFocus={(e) => e.preventDefault()}
+      >
         {target && (
           <>
             <ContextMenuSub>
@@ -78,6 +84,11 @@ export default function BaseMapContextMenu({
                 />
               </ContextMenuSubContent>
             </ContextMenuSub>
+            {target.index >= 0 && (
+              <ContextMenuItem inset onSelect={() => onEditLabel(target.pin)}>
+                {target.pin.label ? "Edit label…" : "Add label…"}
+              </ContextMenuItem>
+            )}
             <ContextMenuSeparator />
           </>
         )}

@@ -1,7 +1,7 @@
 import { CatalogQuery } from "./catalog";
 import { dataBaseUrl } from "./config";
-import { QueryOptions } from "./query";
-import { formatGeography } from "./selection";
+import { limitGeographies, QueryOptions } from "./query";
+import { formatGeography, isPin } from "./selection";
 import { Coordinate, Geography } from "./types";
 import {
   getJson,
@@ -294,6 +294,18 @@ export class Visualization {
     this.supports_compact = supports_compact;
   }
 
+  // The pin labels for a chart to name its series by, one per geography
+  // `grid_cell` names and in the same order, empty for an unlabelled pin. Sent
+  // only when some pin has a label, so an unlabelled selection asks for the same
+  // URL (and the same cached chart) it always has. The map takes no labels: it
+  // draws them on its own pins.
+  getLabelParams(geographies?: Geography[] | null): [string, string][] {
+    const labels = limitGeographies(geographies ?? [], this.max_grid_cells).map(
+      (geo) => (isPin(geo) && geo.label) || "",
+    );
+    return labels.some(Boolean) ? [["grid_cell_label", labels.join(",")]] : [];
+  }
+
   getSpecUrl(
     catalogQuery: CatalogQuery,
     options: QueryOptions,
@@ -323,6 +335,7 @@ export class Visualization {
         })
         .filter(([key]) => key !== xDimension),
       ...(chainName ? ([["analysis", chainName]] as [string, any][]) : []),
+      ...this.getLabelParams(options.geographies),
       ...specParams,
     ];
 

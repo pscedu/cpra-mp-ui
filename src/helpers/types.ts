@@ -21,7 +21,13 @@ export type Coordinate = [number, number];
 // coordinates.
 export type LegacyCellId = number;
 
-export type Geography = Coordinate | LegacyCellId;
+// A selected coordinate and the short label a user may have given it. The label
+// lives on the pin, not at its position in the selection, so it stays with the
+// pin however the selection is reordered — unlike the pin's color, which is its
+// position.
+export type Pin = { coordinate: Coordinate; label?: string };
+
+export type Geography = Pin | LegacyCellId;
 
 export type Tag = {
   name: string;

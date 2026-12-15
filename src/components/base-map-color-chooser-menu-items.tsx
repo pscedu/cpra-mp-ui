@@ -16,7 +16,7 @@ export default function BaseMapColorChooserMenuItems({
   setSelection: (selection: GeographySelection) => void;
   target: ContextMenuTarget;
 }) {
-  const { coordinate, index } = target;
+  const { pin, index } = target;
   // Choosing a color moves the geography into that color's position, which
   // discards any legacy cell IDs along with it, so the positions offered are
   // those of the edited selection.
@@ -37,9 +37,9 @@ export default function BaseMapColorChooserMenuItems({
             const result = [...geographies];
             // Swap the geography into the chosen color's position, displacing
             // whatever held it into the position the geography came from.
-            const from = isSelected ? index : result.push(coordinate) - 1;
+            const from = isSelected ? index : result.push(pin) - 1;
             result[from] = result[colorIdx];
-            result[colorIdx] = coordinate;
+            result[colorIdx] = pin;
             setSelection(new GeographySelection(result));
           }}
         >

@@ -16,9 +16,9 @@ import {
   roundCoordinate,
   sleep,
 } from "@/helpers/utils";
-import { Coordinate, Geography } from "@/helpers/types";
+import { Coordinate, Geography, Pin } from "@/helpers/types";
 import { resolveGeographyIds } from "@/helpers/geography";
-import { GeographySelection, isCoordinate } from "@/helpers/selection";
+import { GeographySelection, isPin } from "@/helpers/selection";
 import { Grid } from "@/helpers/structure";
 import { cn } from "@/lib/utils";
 import { CPRAMapLegendControl } from "@/plugins/map-legend";
@@ -27,6 +27,7 @@ import "@/plugins/map-legend.css";
 import "@/components/base-map.css";
 
 import BaseChart from "@/components/base-chart";
+import BaseMapLabelDialog from "@/components/base-map-label-dialog";
 import BaseMapContextMenu, {
   ContextMenuTarget,
 } from "@/components/base-map-context-menu";
@@ -164,6 +165,8 @@ export default function BaseMap({
 
   const [contextMenuTarget, setContextMenuTarget] =
     useState<ContextMenuTarget | null>(null);
+  // The pin whose label is being edited, if any.
+  const [labelTarget, setLabelTarget] = useState<Pin | null>(null);
 
   const [hoverTarget, setHoverTarget] = useState<HoverTarget | null>(null);
   // Read by the map's own event handlers, registered once, like `gridRef` below.
@@ -286,8 +289,9 @@ export default function BaseMap({
       coordinate && map.current?.getSource("data")?.type !== "raster"
         ? getCellId(e.point, true)
         : undefined;
-    const geography: Geography | undefined = cellId ?? coordinate;
-    const key = geography === undefined ? null : geography.toString();
+    const geography: Geography | undefined =
+      cellId ?? (coordinate && { coordinate });
+    const key = (cellId ?? coordinate)?.toString() ?? null;
     if (key === hoverKey.current) return;
 
     hoverKey.current = key;
@@ -342,11 +346,11 @@ export default function BaseMap({
 
     glMap.on("click", (e) => {
       const coordinate = getCoordinate(e);
-      if (coordinate) setSelection(selectionRef.current.add(coordinate));
+      if (coordinate) setSelection(selectionRef.current.add({ coordinate }));
     });
     glMap.on("contextmenu", (e) => {
       const coordinate = getCoordinate(e);
-      if (coordinate) openContextMenu({ coordinate, index: -1 }, e);
+      if (coordinate) openContextMenu({ pin: { coordinate }, index: -1 }, e);
     });
     glMap.on("mousemove", (e) => {
       glMap.getCanvas().style.cursor = getCoordinate(e) ? "pointer" : "";
@@ -387,25 +391,37 @@ export default function BaseMap({
     // Legacy cell IDs have no coordinate to place a pin at, so they are skipped
     // while keeping the colors tied to each geography's place in the selection.
     markers.current = sel.geographies.flatMap((geo, i) => {
-      if (!isCoordinate(geo)) return [];
+      if (!isPin(geo)) return [];
       const marker = new Marker({
         color: getSelectionColor(i, selectionColorOptions),
         draggable: true,
       })
-        .setLngLat(geo)
+        .setLngLat(geo.coordinate)
         .addTo(map.current as GLMap);
+      if (geo.label) {
+        const label = document.createElement("span");
+        label.className = "cpra-pin-label";
+        label.textContent = geo.label;
+        marker.getElement().append(label);
+      }
       marker.on("dragend", () => {
         const { lng, lat } = marker.getLngLat();
-        setSelection(sel.replace(i, roundCoordinate([lng, lat])));
+        setSelection(sel.move(i, roundCoordinate([lng, lat])));
       });
       marker.getElement().addEventListener("click", (e) => {
         e.stopPropagation();
         setSelection(sel.remove(i));
       });
+      // A marker starts dragging on any button, and the right button's release
+      // lands on the context menu instead of the map, leaving the pin following
+      // the pointer. Only the primary button reaches the map from a pin.
+      marker.getElement().addEventListener("mousedown", (e) => {
+        if (e.button !== 0) e.stopPropagation();
+      });
       marker
         .getElement()
         .addEventListener("contextmenu", (e) =>
-          openContextMenu({ coordinate: geo, index: i }, e),
+          openContextMenu({ pin: geo, index: i }, e),
         );
       return [marker];
     });
@@ -625,6 +641,7 @@ export default function BaseMap({
       className={className}
       gridLabel={gridLabel}
       maxSelectedGeographies={maxSelectedGeographies}
+      onEditLabel={setLabelTarget}
       selection={selection}
       setSelection={setSelection}
       setTarget={setContextMenuTarget}
@@ -635,6 +652,20 @@ export default function BaseMap({
         className={cn(className, theme === "dark" && "cpra-map-dark")}
         ref={container}
       />
+      {labelTarget && (
+        <BaseMapLabelDialog
+          onClose={() => setLabelTarget(null)}
+          onSave={(label) => {
+            // Found by identity rather than by the index the menu was opened at,
+            // so that a selection edited meanwhile labels the right pin or none.
+            const sel = selectionRef.current;
+            const i = sel.geographies.indexOf(labelTarget);
+            if (i >= 0) setSelection(sel.label(i, label));
+            setLabelTarget(null);
+          }}
+          pin={labelTarget}
+        />
+      )}
       {hoverTarget && hoverChartUrl && (
         // Doesn't take the pointer, which would otherwise leave the map for the
         // popup and close it. Styled like the legend, as the button below is. The

@@ -16,12 +16,12 @@ import {
   hashObjectAtom,
   knownHashKeys,
 } from "./hash";
-import { isCoordinate } from "./selection";
+import { isPin, PIN_LABEL_PATTERN } from "./selection";
 import { Dataset, getStructure } from "./structure";
 import { getJson, isAbortError, sortConsistent } from "./utils";
 import { NavigateFunction } from "react-router";
 import { CatalogQueries } from "./catalog";
-import { Analysis, DatasetRequest, Geography } from "./types";
+import { Analysis, DatasetRequest, Geography, Pin } from "./types";
 
 export const store = createStore();
 
@@ -194,10 +194,7 @@ export const setRequestedDatasetsAtom = atom(
     // Discard legacy cell IDs when the grid changes, since they refer to cells
     // of the grid they were selected on. Coordinates are valid on any grid.
     if (updateGeographies && prevRequests[0].grid !== newRequests[0].grid)
-      set(
-        selectedGeographiesAtom,
-        get(selectedGeographiesAtom).filter(isCoordinate),
-      );
+      set(selectedGeographiesAtom, get(selectedGeographiesAtom).filter(isPin));
 
     // Reset the mode/derived variable if either no longer applies to the new
     // variable, per its catalog `variables` restriction (`null` means it
@@ -240,19 +237,35 @@ export const mapPositionAtom = hashAtom([8, 29.75, -91.5], {
   includeDefault: true,
 });
 
+// A pin is encoded as `lng,lat`, with `_label` after the latitude when it has a
+// label (`-90.12,29.55_A`), so a hash saved before labels existed decodes as it
+// did. `_` is one of the few characters `URLSearchParams` leaves unescaped, and
+// cannot occur in a label (`PIN_LABEL_PATTERN`).
 export const selectedGeographiesAtom = hashAtom<Geography[]>([], {
   key: "geography",
-  encoder: (values) => values.map((value) => value.toString()).join(","),
+  encoder: (values) =>
+    values
+      .map((value) =>
+        isPin(value)
+          ? `${value.coordinate.join(",")}${value.label ? `_${value.label}` : ""}`
+          : value.toString(),
+      )
+      .join(","),
   // Coordinates are always encoded with decimals and cell IDs never are, so the
   // two can be told apart. A selection never holds both at once, since editing
   // one that was restored from a legacy hash discards its cell IDs.
   decoder: (str) => {
     const geos = str.split(",");
     if (str.includes(".")) {
-      const pairs = [];
-      for (let i = 0; i < geos.length; i += 2)
-        pairs.push(geos.slice(i, i + 2).map((coord) => parseFloat(coord)));
-      return pairs as Geography[];
+      const pins: Pin[] = [];
+      for (let i = 0; i + 1 < geos.length; i += 2) {
+        const [lat, label] = geos[i + 1].split("_");
+        pins.push({
+          coordinate: [parseFloat(geos[i]), parseFloat(lat)],
+          ...(label && PIN_LABEL_PATTERN.test(label) ? { label } : {}),
+        });
+      }
+      return pins;
     }
     return geos.map((geo) => parseInt(geo));
   },

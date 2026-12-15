@@ -1,13 +1,20 @@
-import { Coordinate, Geography } from "./types";
+import { Coordinate, Geography, Pin } from "./types";
 
-// Selections made in the UI are always coordinates; cell IDs only appear when
-// decoding a URL hash saved before selections became coordinate-based.
-export const isCoordinate = (geography: Geography): geography is Coordinate =>
-  Array.isArray(geography);
+// Selections made in the UI are always pins; cell IDs only appear when decoding a
+// URL hash saved before selections became coordinate-based.
+export const isPin = (geography: Geography): geography is Pin =>
+  typeof geography === "object";
+
+// What a pin label may be: short enough to fit on the pin, and free of anything
+// the URL hash or the `grid_cell_label` parameter would have to escape.
+export const PIN_LABEL_PATTERN = /^[A-Za-z0-9]{1,3}$/;
 
 // Format a geography for display.
-export const formatGeography = (geography: Geography) =>
-  isCoordinate(geography) ? `(${geography.join(", ")})` : `${geography}`;
+export const formatGeography = (geography: Geography) => {
+  if (!isPin(geography)) return `${geography}`;
+  const coordinate = `(${geography.coordinate.join(", ")})`;
+  return geography.label ? `${geography.label} ${coordinate}` : coordinate;
+};
 
 export class GeographySelection {
   geographies: Geography[];
@@ -22,10 +29,10 @@ export class GeographySelection {
 
   // Add a geography to the selection. Legacy cell IDs are discarded, since they
   // can be encoded neither alongside coordinates in the URL hash nor alongside
-  // them in the geography query parameter.
+  // them in the grid_cell query parameter.
   add(geography: Geography) {
     return new GeographySelection([
-      ...this.geographies.filter(isCoordinate),
+      ...this.geographies.filter(isPin),
       geography,
     ]);
   }
@@ -34,9 +41,9 @@ export class GeographySelection {
   // discarded. Editing affordances work from this rather than from the raw
   // selection so that the positions they offer match the result.
   editable() {
-    return this.geographies.every(isCoordinate)
+    return this.geographies.every(isPin)
       ? this
-      : new GeographySelection(this.geographies.filter(isCoordinate));
+      : new GeographySelection(this.geographies.filter(isPin));
   }
 
   // Remove the selected geography at a particular index.
@@ -46,10 +53,21 @@ export class GeographySelection {
     return new GeographySelection(result);
   }
 
-  // Replace the selected geography at a particular index.
-  replace(i: number, geography: Geography) {
+  // Move the pin at a particular index, keeping its label.
+  move(i: number, coordinate: Coordinate) {
+    return this.update(i, { coordinate });
+  }
+
+  // Label the pin at a particular index, or unlabel it with an empty label.
+  label(i: number, label: string) {
+    return this.update(i, { label: label || undefined });
+  }
+
+  private update(i: number, change: Partial<Pin>) {
+    const pin = this.geographies[i];
+    if (!isPin(pin)) return this;
     const result = [...this.geographies];
-    result[i] = geography;
+    result[i] = { ...pin, ...change };
     return new GeographySelection(result);
   }
 

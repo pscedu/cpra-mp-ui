@@ -8,3 +8,10 @@ export type QueryOptions = {
   maxGridCells?: number | null;
   maxValues?: number | null;
 };
+
+// The geographies a request with a grid cell limit actually names: the first
+// `maxGridCells` of them, or all of them when there is no limit.
+export const limitGeographies = (
+  geographies: Geography[],
+  maxGridCells?: number | null,
+) => (maxGridCells ? geographies.slice(0, maxGridCells) : geographies);
