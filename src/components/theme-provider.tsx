@@ -6,6 +6,9 @@ type ThemeProviderProps = {
   children: React.ReactNode;
   defaultTheme?: Theme;
   storageKey?: string;
+  // Set by an embedding page that has its own color mode toggle: the theme then
+  // follows this prop, ignoring `defaultTheme`, `storageKey` and `setTheme`.
+  theme?: Theme;
 };
 
 type ThemeProviderState = {
@@ -25,11 +28,13 @@ export function ThemeProvider({
   children,
   defaultTheme = "system",
   storageKey = "vite-ui-theme",
+  theme: controlledTheme,
   ...props
 }: ThemeProviderProps) {
-  const [theme, setTheme] = useState<Theme>(
+  const [storedTheme, setTheme] = useState<Theme>(
     () => (localStorage.getItem(storageKey) as Theme) || defaultTheme
   );
+  const theme = controlledTheme ?? storedTheme;
   const systemTheme = window.matchMedia("(prefers-color-scheme: dark)").matches
     ? "dark"
     : "light";
