@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.12.0](https://github.com/pscedu/cpra-mp-ui/compare/v0.11.0...v0.12.0) (2026-12-15)
+
+
+### Features
+
+* **map:** add custom map pin labels ([c3fa551](https://github.com/pscedu/cpra-mp-ui/commit/c3fa551a43b479e2cca15a7d69e9b64ea1b0c64a))
+* **theme-provider:** add theme prop ([be12cd6](https://github.com/pscedu/cpra-mp-ui/commit/be12cd6f8b77a32d418df9f2d76736059eab5861))
+
+
+### Bug Fixes
+
+* **map:** draw translucent legend swatches over white in dark mode ([408d29b](https://github.com/pscedu/cpra-mp-ui/commit/408d29bdc9f9ad1508e458803640691a36647d12))
+* **state:** make map hover atoms scoped ([92f9a22](https://github.com/pscedu/cpra-mp-ui/commit/92f9a22369e16f388a2fe9efc6f90da10c8dfa09))
+
 ## [0.11.0](https://github.com/pscedu/cpra-mp-ui/compare/v0.10.0...v0.11.0) (2026-12-07)
 
 
