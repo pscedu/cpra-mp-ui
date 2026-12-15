@@ -4,9 +4,12 @@ import { ReactNode } from "react";
 import { ScopeProvider } from "jotai-scope";
 import {
   catalogQueriesAtom,
+  chartDimensionAtom,
   dataPermalinkAtom,
   derivedAnalysisAtom,
   endDateAtom,
+  hoverAtom,
+  hoverDimensionAtom,
   initialCatalogQueriesAtom,
   mapOptionsAtom,
   mapPositionAtom,
@@ -44,10 +47,13 @@ export default function ScopeDataProvider({
     <ScopeProvider
       atoms={[
         catalogQueriesAtom,
+        chartDimensionAtom,
         derivedAnalysisAtom,
         modeAtom,
         dataPermalinkAtom,
         endDateAtom,
+        hoverAtom,
+        hoverDimensionAtom,
         initialCatalogQueriesAtom,
         mapOptionsAtom,
         mapPositionAtom,
