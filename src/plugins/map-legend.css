@@ -9,6 +9,13 @@
 .cpra-map-legend h2 .subtitle {
   font-weight: normal;
 }
+/* Swatch colors are drawn as background images over white, so translucent colors look as
+   they do over the (always light) base map, even when the legend panel is dark. */
+.cpra-map-legend .discrete-symbol,
+.cpra-map-legend .continuous-symbol,
+.cpra-map-legend .layout-symbol {
+  background-color: white;
+}
 .cpra-map-legend .discrete-symbol {
   border: 1px solid #ccc;
   display: inline-block;

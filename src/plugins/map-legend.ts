@@ -134,7 +134,8 @@ export class CPRAMapLegendControl implements IControl {
       container.className = "discrete-step";
       const symbol = document.createElement("div");
       symbol.className = "discrete-symbol";
-      symbol.style.backgroundColor = step.color;
+      // A one-color gradient, so a translucent color sits on the CSS white background.
+      symbol.style.backgroundImage = `linear-gradient(${step.color}, ${step.color})`;
       const label = document.createElement("span");
       label.className = "discrete-label";
       label.innerText = step.label;
@@ -173,7 +174,7 @@ export class CPRAMapLegendControl implements IControl {
           // The strip has no room for each class's label, so it is the swatch's tooltip.
           const symbol = document.createElement("div");
           symbol.className = "layout-symbol";
-          symbol.style.backgroundColor = step.color;
+          symbol.style.backgroundImage = `linear-gradient(${step.color}, ${step.color})`;
           symbol.title = step.label;
           symbol.setAttribute("aria-label", step.label);
           middle.append(symbol);
