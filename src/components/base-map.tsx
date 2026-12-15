@@ -637,8 +637,12 @@ export default function BaseMap({
   }, [maxSelectedGeographies]);
 
   return (
+    // The dark theme's class goes on the context menu's wrapper rather than on the
+    // map's container: React rewrites a `className` it renders, which would drop
+    // the `maplibregl-map` class MapLibre adds to the container (and the styles it
+    // carries) whenever the theme changed.
     <BaseMapContextMenu
-      className={className}
+      className={cn(className, theme === "dark" && "cpra-map-dark")}
       gridLabel={gridLabel}
       maxSelectedGeographies={maxSelectedGeographies}
       onEditLabel={setLabelTarget}
@@ -648,10 +652,7 @@ export default function BaseMap({
       target={contextMenuTarget}
       triggerRef={contextMenuTriggerRef}
     >
-      <div
-        className={cn(className, theme === "dark" && "cpra-map-dark")}
-        ref={container}
-      />
+      <div className={className} ref={container} />
       {labelTarget && (
         <BaseMapLabelDialog
           onClose={() => setLabelTarget(null)}
