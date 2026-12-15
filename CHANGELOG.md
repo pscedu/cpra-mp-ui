@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.12.1](https://github.com/pscedu/cpra-mp-ui/compare/v0.12.0...v0.12.1) (2026-12-15)
+
+
+### Bug Fixes
+
+* **map:** move theme class to wrapper element ([69c4a96](https://github.com/pscedu/cpra-mp-ui/commit/69c4a96ece29b117c7daef130f57803ba8a8741f))
+
 ## [0.12.0](https://github.com/pscedu/cpra-mp-ui/compare/v0.11.0...v0.12.0) (2026-12-15)
 
 
