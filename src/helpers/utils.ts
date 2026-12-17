@@ -309,3 +309,23 @@ export const getIssueOrCommentWarning = (
         return `Your ${label} is not tagged with ${tagLabel}.`;
     }
 };
+
+// "Author · Dec 7, 2026", or just the date when there's no author. `date` is
+// a calendar date (the last edit), so show it as one; UTC keeps "2026-12-07"
+// from becoming Dec 6 west of Greenwich.
+export const formatNarrativeByline = ({
+  author,
+  date,
+}: {
+  author?: string;
+  date: string;
+}) =>
+  [
+    author,
+    new Date(date).toLocaleDateString(undefined, {
+      dateStyle: "medium",
+      timeZone: "UTC",
+    }),
+  ]
+    .filter(Boolean)
+    .join(" · ");

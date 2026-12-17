@@ -1,6 +1,7 @@
 import { useAtomValue, useSetAtom } from "jotai";
 import { activityAtom, userAtom } from "@/helpers/state";
 import {
+  BookOpen,
   ChevronsUpDown,
   CircleDot,
   Funnel,
@@ -37,6 +38,11 @@ export function ActivitySwitcher() {
       label: "Data",
       logo: Funnel,
     },
+    {
+      name: "narratives",
+      label: "Narratives",
+      logo: BookOpen,
+    },
   ];
 
   if (user && user.clickupId)
@@ -52,8 +58,6 @@ export function ActivitySwitcher() {
         logo: GalleryVerticalEnd,
       },
     );
-
-  if (choices.length < 2) return null;
 
   const activeChoice = choices.find((choice) => choice.name === activity);
 

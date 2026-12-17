@@ -9,12 +9,18 @@ import { useRef } from "react";
 import { atomEffect, observe } from "jotai-effect";
 import { jwtDecode } from "jwt-decode";
 import { CommentNode, exportTask, importTask } from "./clickup";
-import { managementBaseUrl, portalBaseUrl, qaqcTagOptions } from "./config";
+import {
+  managementBaseUrl,
+  narrativesBaseUrl,
+  portalBaseUrl,
+  qaqcTagOptions,
+} from "./config";
 import {
   getHashStringFromAtoms,
   hashAtom,
   hashObjectAtom,
   knownHashKeys,
+  NAVIGATION_KEYS,
 } from "./hash";
 import { isPin, PIN_LABEL_PATTERN } from "./selection";
 import { Dataset, getStructure } from "./structure";
@@ -33,6 +39,12 @@ export const refreshTokenAtom = tokenAtom("refresh_token");
 export const structureAtom = atom(async () => await getStructure());
 export const activityAtom = hashAtom("data", { key: "activity" });
 export const issueAtom = hashAtom(null, { key: "issue" });
+// Ids are filenames, so never JSON-decode them (an all-digit id would become a
+// number).
+export const narrativeAtom = hashAtom<string | null>(null, {
+  key: "narrative",
+  decoder: (value) => value,
+});
 
 export const defaultDatasets = [
   {
@@ -306,8 +318,11 @@ export const hoverDimensionAtom = hashAtom<string | null>(null, {
 export const avatarCacheKeyAtom = atom(new Date().getTime());
 export const mapTilesLoadingAtom = atom(false);
 export const issueFilterTagsAtom = atom([] as any[]);
+export const narrativeFilterTagsAtom = atom<TagOption[]>([]);
 
-export const tagOptionsAtom = atom(async (get) => {
+export type TagOption = { value: string; label: string };
+
+export const tagOptionsAtom = atom(async (get): Promise<TagOption[]> => {
   const structure = await get(structureAtom);
   const options = [...qaqcTagOptions];
   if (structure) {
@@ -398,6 +413,49 @@ export const usersAtom = atom(async (get) => {
   const usersData = await getManagementJson(get, "/users/");
   return usersData.sort((a: any, b: any) => (a.fullName < b.fullName ? -1 : 1));
 });
+
+// Built by mpd_portal_narratives: index.json holds every narrative's front
+// matter, newest first; each narrative's text is in <id>.md.
+export type Narrative = {
+  id: string;
+  title: string;
+  author?: string;
+  date: string;
+  tags: string[];
+};
+
+export class NarrativeFetchError extends Error {
+  constructor(readonly status: number) {
+    super(`HTTP ${status}`);
+  }
+}
+
+const fetchNarrativeFile = async (path: string) => {
+  const response = await fetch(`${narrativesBaseUrl}/${path}`);
+  if (!response.ok) throw new NarrativeFetchError(response.status);
+  return response;
+};
+
+export const narrativesAtom = atomWithRefresh(async (): Promise<Narrative[]> =>
+  (await fetchNarrativeFile("index.json")).json(),
+);
+
+// Cached by id, so reopening a narrative doesn't refetch it. Failures stay
+// cached too: evicting one on rejection hands the re-render a new pending
+// fetch, so it suspends again instead of throwing, and refetches forever.
+// Only an explicit retry evicts.
+const narrativeBodies = new Map<string, Promise<string>>();
+export const getNarrativeBody = (id: string) => {
+  let body = narrativeBodies.get(id);
+  if (!body) {
+    body = fetchNarrativeFile(`${encodeURIComponent(id)}.md`).then((response) =>
+      response.text(),
+    );
+    narrativeBodies.set(id, body);
+  }
+  return body;
+};
+export const forgetNarrativeBody = (id: string) => narrativeBodies.delete(id);
 
 export const taskStatusesAtom = atom(async (get) => {
   const statuses = await getManagementJson(get, "/statuses/");
@@ -574,7 +632,7 @@ export const tabularDataFormatAtom = downloadSettingsAtom(
 
 export const dataPermalinkAtom = atom((get) => {
   const hashString = getHashStringFromAtoms(get, {
-    exclude: ["activity", "issue"],
+    exclude: NAVIGATION_KEYS,
   });
   return `${portalBaseUrl}${hashString}`;
 });
@@ -669,14 +727,15 @@ observe((get, set) => {
   }
 }, store);
 
-// Reset the activity when the user logs out
+// Leave the ClickUp-backed activities when the user logs out.
+const LOGIN_ACTIVITIES = ["issues", "simulations"];
 export const userActivityEffect = atomEffect((get, set) => {
   const activity = get(activityAtom);
   const userPromise = get(userAtom);
 
   (async () => {
     const user = await userPromise;
-    if (activity !== "data" && !user) {
+    if (LOGIN_ACTIVITIES.includes(activity) && !user) {
       set(activityAtom, "data");
     }
   })();

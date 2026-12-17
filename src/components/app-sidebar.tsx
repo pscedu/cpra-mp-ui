@@ -1,7 +1,7 @@
 import * as React from "react";
 import { Suspense } from "react";
 import { useAtomValue } from "jotai";
-import { activityAtom, issueAtom } from "@/helpers/state";
+import { activityAtom, issueAtom, narrativeAtom } from "@/helpers/state";
 
 import { NavUser } from "@/components/nav-user";
 import { ActivitySwitcher } from "@/components/activity-switcher";
@@ -18,6 +18,9 @@ import DataSidebar from "@/components/data-sidebar";
 import IssueDetail from "./issue-detail";
 import IssueForm from "./issue-form";
 import Issues from "./issues";
+import NarrativeDetail from "./narrative-detail";
+import Narratives, { NarrativesError } from "./narratives";
+import { ErrorBoundary } from "react-error-boundary";
 import VisualizationSidebar from "./visualization-sidebar";
 import { LoaderCircle } from "lucide-react";
 import DownloadSidebar from "./download-sidebar";
@@ -25,6 +28,7 @@ import DownloadSidebar from "./download-sidebar";
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const activity = useAtomValue(activityAtom);
   const issue = useAtomValue(issueAtom);
+  const narrative = useAtomValue(narrativeAtom);
   const { open } = useSidebar();
 
   return (
@@ -40,6 +44,22 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                 <DataSidebar />
                 <VisualizationSidebar />
               </>
+            )}
+            {activity === "narratives" && (
+              <ErrorBoundary
+                FallbackComponent={NarrativesError}
+                resetKeys={[narrative]}
+              >
+                <Suspense
+                  fallback={<LoaderCircle className="animate-spin m-2" />}
+                >
+                  {narrative ? (
+                    <NarrativeDetail key={narrative} id={narrative} />
+                  ) : (
+                    <Narratives />
+                  )}
+                </Suspense>
+              </ErrorBoundary>
             )}
             {activity === "issues" && (
               <Suspense

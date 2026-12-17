@@ -2,6 +2,8 @@ export const dataBaseUrl =
   import.meta.env.VITE_DATA_BASE_URL || "https://api.mpdp.coastal.la.gov/v1";
 export const portalBaseUrl =
   import.meta.env.PORTAL_BASE_URL || "https://mpdp.coastal.la.gov";
+export const narrativesBaseUrl =
+  import.meta.env.VITE_NARRATIVES_BASE_URL || `${portalBaseUrl}/narratives`;
 export const managementBaseUrl =
   import.meta.env.VITE_MANAGEMENT_BASE_URL ||
   "https://api.mpdp.coastal.la.gov/v1/management";
@@ -31,6 +33,8 @@ export const selectionColorLabels = [
   "Green",
   "Blue",
 ];
+// Read by mpd_portal_narratives' build to validate tags; renaming this or
+// changing its `value: "..."` format breaks that build.
 export const qaqcTagOptions = [
   { value: "type:qaqc_high", label: "Type: QA/QC (High Concern)" },
   { value: "type:qaqc_moderate", label: "Type: QA/QC (Moderate Concern)" },

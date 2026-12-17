@@ -218,7 +218,7 @@ export const hashObjectAtom = <T>(defaultValue: { [key: string]: T }) => {
 
 // Where the reader is in the portal, not what a link shows: permalinks never
 // carry these (see `dataPermalinkAtom`), so following one keeps the reader's.
-const NAVIGATION_KEYS = ["activity", "issue"];
+export const NAVIGATION_KEYS = ["activity", "issue", "narrative"];
 
 // Opens a portal permalink in place, replacing the current view state rather
 // than merging into it. Permalinks omit keys at their default values, so a
