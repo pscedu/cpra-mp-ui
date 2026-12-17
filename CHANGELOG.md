@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.13.0](https://github.com/pscedu/cpra-mp-ui/compare/v0.12.1...v0.13.0) (2026-12-17)
+
+
+### Features
+
+* **narratives:** add narratives pane ([0256f0f](https://github.com/pscedu/cpra-mp-ui/commit/0256f0f670e3a714dda8ce6067dbb7b2120b8489))
+
 ## [0.12.1](https://github.com/pscedu/cpra-mp-ui/compare/v0.12.0...v0.12.1) (2026-12-15)
 
 
