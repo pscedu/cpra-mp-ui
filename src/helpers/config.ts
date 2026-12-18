@@ -9,6 +9,9 @@ export const managementBaseUrl =
   "https://api.mpdp.coastal.la.gov/v1/management";
 export const loginUrl = `${managementBaseUrl}/login`;
 export const clickupUrl = `${managementBaseUrl}/clickup`;
+// The portal readme, opened in a new tab from the sidebar's Help button.
+// Placeholder until the readme is published.
+export const helpUrl = "#";
 export const selectionColors = [
   "ff0000",
   "0aefff",

@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { useAtomValue } from "jotai";
 import { activityAtom, issueAtom, narrativeAtom } from "@/helpers/state";
 
+import { NavHelp } from "@/components/nav-help";
 import { NavUser } from "@/components/nav-user";
 import { ActivitySwitcher } from "@/components/activity-switcher";
 import {
@@ -81,6 +82,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
       </SidebarContent>
       <SidebarFooter>
         {activity === "data" && <DownloadSidebar />}
+        <NavHelp />
         <NavUser />
       </SidebarFooter>
       <SidebarRail />
