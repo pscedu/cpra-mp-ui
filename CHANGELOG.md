@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.14.0](https://github.com/pscedu/cpra-mp-ui/compare/v0.13.0...v0.14.0) (2026-12-18)
+
+
+### Features
+
+* **map:** add multiple project overlay options ([45e0d14](https://github.com/pscedu/cpra-mp-ui/commit/45e0d149eaa31537ed2a98e9591428b425b20825))
+
 ## [0.13.0](https://github.com/pscedu/cpra-mp-ui/compare/v0.12.1...v0.13.0) (2026-12-17)
 
 
