@@ -39,7 +39,7 @@ export default function MapOptionsMenu() {
   const projectChoices: [ProjectModelGroup, string][] = [
     [
       "current",
-      `Current Plan Implementation Scenario${currentIds.length ? ` (${currentIds.join(", ")})` : ""}`,
+      `Current Model Group${currentIds.length ? ` (${currentIds.join(", ")})` : ""}`,
     ],
     ...PROJECT_MODEL_GROUPS.map(([id, label]): [ProjectModelGroup, string] => [
       id,
