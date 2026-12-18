@@ -315,6 +315,24 @@ export class CatalogQuery {
     );
   }
 
+  // The model group(s) a map style request for this selection sends, which the
+  // server also draws projects for unless told otherwise.
+  getMapModelGroupIds({
+    analysis,
+    derivedAnalysis,
+  }: {
+    analysis: Analysis;
+    derivedAnalysis?: string | null;
+  }): number[] {
+    return this.getQueryParams({
+      analysis,
+      derivedAnalysis,
+      includeTimeDimension: true,
+    })
+      .filter(([key]) => key === "model_group_id")
+      .map(([, value]) => value);
+  }
+
   getModelGroup() {
     return (this?.response.results?.model_group_id || [-1])[0];
   }

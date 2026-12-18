@@ -10,6 +10,7 @@ import {
   selectedGeographiesAtom,
   mapOptionsAtom,
   maxSelectedGeographiesAtom,
+  projectModelGroupsAtom,
 } from "@/helpers/state";
 
 import "maplibre-gl/dist/maplibre-gl.css";
@@ -36,7 +37,24 @@ export default function Map({
   const [mapPosition, setMapPosition] = useAtom(mapPositionAtom);
   const setMapLoading = useSetAtom(mapTilesLoadingAtom);
   const mapOptions = useAtomValue(mapOptionsAtom);
+  const projectModelGroups = useAtomValue(projectModelGroupsAtom);
   const { theme } = useTheme();
+
+  // Projects follow the data's model group unless the reader picked others, in
+  // which case "current" has to be spelled out alongside them.
+  const projectParams: [string, number][] =
+    projectModelGroups.length === 1 && projectModelGroups[0] === "current"
+      ? []
+      : projectModelGroups
+          .flatMap((group) =>
+            group === "current"
+              ? mapCatalogQuery.getMapModelGroupIds({
+                  analysis,
+                  derivedAnalysis,
+                })
+              : [group],
+          )
+          .map((id) => ["projects_model_group_id", id]);
 
   const styleUrl = mapCatalogQuery.getMapStyleUrl({
     analysis,
@@ -45,7 +63,7 @@ export default function Map({
     // Vector grid values are joined onto static grid tiles in the browser (`BaseMap`'s
     // `loadStyle`) rather than into each tile on the server, so a selection change
     // refetches one table of values instead of every tile.
-    extraParams: [["vector_join", "client"], ...styleParams],
+    extraParams: [["vector_join", "client"], ...projectParams, ...styleParams],
   });
   const gridLabel = mapCatalogQuery.dataset.grid.label.toLowerCase();
 

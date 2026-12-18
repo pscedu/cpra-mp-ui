@@ -292,6 +292,32 @@ export const mapOptionsAtom = hashObjectAtom<boolean>({
   showWater: false,
 });
 
+// Whose projects the map overlays while `showProjects` is on. "current" is the
+// model group(s) the map's data comes from, so it follows the data.
+export type ProjectModelGroup = "current" | number;
+
+export const PROJECT_MODEL_GROUPS: [number, string][] = [
+  [1000, "Existing Conditions"],
+  [1001, "Initial Conditions"],
+  [1002, "Projects in Engineering and Design"],
+  [800, "All Candidate Projects"],
+];
+
+export const projectModelGroupsAtom = hashAtom<ProjectModelGroup[]>(
+  ["current"],
+  {
+    key: "project_model_group",
+    encoder: (values) => values.join(","),
+    decoder: (str) => {
+      const groups = str
+        .split(",")
+        .map((value) => (value === "current" ? value : parseInt(value)))
+        .filter((value) => value === "current" || !isNaN(value));
+      return groups.length ? groups : ["current"];
+    },
+  },
+);
+
 export const startDateAtom = hashAtom<string | null>(null, {
   key: "start_date",
 });

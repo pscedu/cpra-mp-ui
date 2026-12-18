@@ -75,7 +75,7 @@ const exercise = async (
     query.getMapStyleUrl({
       analysis: SINGLE,
       derivedAnalysis,
-      mapOptions: { isOverlay: true, showWater: false },
+      mapOptions: { showWater: false },
     }),
   );
 
