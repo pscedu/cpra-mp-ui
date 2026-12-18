@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.15.0](https://github.com/pscedu/cpra-mp-ui/compare/v0.14.0...v0.15.0) (2026-12-18)
+
+
+### Features
+
+* **config:** add help link ([69dcb82](https://github.com/pscedu/cpra-mp-ui/commit/69dcb822f47b55a4ab0699fa326c64d3d121cdab))
+* **sidebar:** add help button ([9e51f68](https://github.com/pscedu/cpra-mp-ui/commit/9e51f68382f1721f2dbe2ad2f3f6bbc207dbeaa9))
+
+
+### Bug Fixes
+
+* rename Plan Implementation Scenario to Model Group ([57c24d7](https://github.com/pscedu/cpra-mp-ui/commit/57c24d76918e1cf24fd6ed0dfb7f2024456b8075))
+
 ## [0.14.0](https://github.com/pscedu/cpra-mp-ui/compare/v0.13.0...v0.14.0) (2026-12-18)
 
 
