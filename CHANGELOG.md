@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.16.0](https://github.com/pscedu/cpra-mp-ui/compare/v0.15.0...v0.16.0) (2026-12-23)
+
+
+### Features
+
+* **comment-link:** open external links in a new tab ([a947540](https://github.com/pscedu/cpra-mp-ui/commit/a947540959527aac19b4bf98d1b9c8976cce9d12))
+
 ## [0.15.0](https://github.com/pscedu/cpra-mp-ui/compare/v0.14.0...v0.15.0) (2026-12-18)
 
 
