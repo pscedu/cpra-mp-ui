@@ -9,12 +9,14 @@ export default function CommentLink({
   children: ReactNode;
   href: string;
 }) {
+  const isPortalLink = href.startsWith(portalBaseUrl);
   return (
     <a
       className="font-bold hover:underline"
       href={href}
+      {...(!isPortalLink && { target: "_blank", rel: "noopener noreferrer" })}
       onClick={(e) => {
-        if (href.startsWith(portalBaseUrl)) {
+        if (isPortalLink) {
           e.preventDefault();
           openPortalLink(href);
         }
